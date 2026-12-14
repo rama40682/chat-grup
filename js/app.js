@@ -1,4 +1,4 @@
-import { FIREBASE_CONFIG, ADMIN_EMAILS, NAMA_APLIKASI, BATAS_MB } from './config.js?v=2';
+import { FIREBASE_CONFIG, ADMIN_EMAILS, NAMA_APLIKASI, BATAS_MB } from './config.js?v=3';
 import {
   initializeApp, getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   onAuthStateChanged, signOut, signInAnonymously, updateProfile, signInWithCredential, connectAuthEmulator,
@@ -414,16 +414,28 @@ async function kirimTeks() {
   catch (e) { toast('Pesan gagal terkirim: ' + pesanGalat(e)); teksEl.value = teks; }
 }
 
-$('#tombolFoto').onclick = () => $('#pilihFoto').click();
-$('#tombolKamera').onclick = () => {
-  // HP: buka aplikasi kamera bawaan. Laptop/PC: pakai webcam di halaman ini.
-  if (matchMedia('(pointer:coarse)').matches || !navigator.mediaDevices?.getUserMedia) $('#pilihKamera').click();
-  else bukaKamera();
-};
+// Tombol 📷: HP/tablet langsung membuka aplikasi kamera bawaan (label → input capture).
+// Laptop/PC: kamera web ditampilkan di halaman ini.
+const diHP = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent);
+$('#tombolKamera').addEventListener('click', e => {
+  const adaWebcam = !!navigator.mediaDevices?.getUserMedia;
+  if (!diHP() && adaWebcam) { e.preventDefault(); return bukaKamera(); }
+  // HP: biarkan label membuka kamera bawaan. Pada sebagian HP Android (mis. Xiaomi)
+  // kamera bawaan tidak terbuka; bila halaman tidak berpindah dalam 1,5 detik,
+  // buka kamera langsung di halaman ini.
+  if (!/Android/i.test(navigator.userAgent) || !adaWebcam) return;
+  let pergi = false; const tandai = () => { pergi = true; };
+  window.addEventListener('blur', tandai, { once: true });
+  document.addEventListener('visibilitychange', tandai, { once: true });
+  setTimeout(() => {
+    window.removeEventListener('blur', tandai); document.removeEventListener('visibilitychange', tandai);
+    if (!pergi && !document.hidden && $('#dialog').hidden) bukaKamera('environment');
+  }, 1500);
+});
 $('#pilihKamera').onchange = e => { kirimBanyak([...e.target.files], true); e.target.value = ''; };
 
-async function bukaKamera() {
-  let arah = 'user', stream = null;
+async function bukaKamera(arahAwal) {
+  let arah = arahAwal || (diHP() ? 'environment' : 'user'), stream = null;
   const d = dialog(`<h3>Ambil foto</h3>
     <div class="kamera"><video id="kVideo" autoplay playsinline muted></video></div>
     <p id="kStatus" class="kecil">Membuka kamera... (izinkan akses kamera bila diminta)</p>
@@ -445,7 +457,8 @@ async function bukaKamera() {
   }
   $('#kGanti', d).onclick = () => { arah = arah === 'user' ? 'environment' : 'user'; mulai(); };
   $('#kJepret', d).onclick = async () => {
-    if (!v.videoWidth) return;
+    if (!v.videoWidth) { await new Promise(r => { v.onloadedmetadata = r; setTimeout(r, 1500); }); }
+    if (!v.videoWidth) return toast('Kamera belum siap, coba tekan lagi.');
     const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d').drawImage(v, 0, 0);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
@@ -455,7 +468,6 @@ async function bukaKamera() {
   };
   mulai();
 }
-$('#tombolFile').onclick = () => $('#pilihFile').click();
 $('#pilihFoto').onchange = e => { kirimBanyak([...e.target.files], true); e.target.value = ''; };
 $('#pilihFile').onchange = e => { kirimBanyak([...e.target.files], false); e.target.value = ''; };
 teksEl.addEventListener('paste', e => {
