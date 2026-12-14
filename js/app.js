@@ -369,7 +369,7 @@ function renderPesan(gulirBawah) {
         ${!aku && uidLalu !== p.uid ? `<div class="pengirim" style="color:${warna(p.uid)}">${esc(p.nama)}</div>` : ''}
         ${p.jenis !== 'teks' ? htmlBerkas(p) : ''}
         ${p.teks ? `<div class="teks">${linkify(p.teks)}</div>` : ''}
-        <div class="meta">${jam(t)}${p.tunda ? ' · ⏳' : ''}${bisaHapus ? ` <button class="hapus-pesan" data-hapuspesan="${esc(p.id)}" title="Hapus pesan">✕</button>` : ''}</div>
+        <div class="meta">${jam(t)}${p.tunda ? ' · ⏳' : ''}${p.teks ? ` <button class="hapus-pesan" data-salin="${esc(p.id)}" title="Salin teks">⧉</button>` : ''}${bisaHapus ? ` <button class="hapus-pesan" data-hapuspesan="${esc(p.id)}" title="Hapus pesan">✕</button>` : ''}</div>
       </div></div>`;
     uidLalu = p.uid;
   }
@@ -386,8 +386,15 @@ function warna(uid) {
 $('#daftarPesan').addEventListener('click', e => {
   if (e.target.id === 'muatLama') { S.batas += 60; return dengarPesan(); }
   const h = e.target.closest('[data-hapuspesan]'); if (h) return hapusPesan(h.dataset.hapuspesan);
+  const sl = e.target.closest('[data-salin]'); if (sl) return salinTeks(S.pesan.find(p => p.id === sl.dataset.salin)?.teks || '');
   const b = e.target.closest('[data-buka]'); if (b) return bukaBerkas(S.pesan.find(p => p.id === b.dataset.buka));
 });
+
+async function salinTeks(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  toast('Teks disalin.');
+}
 
 // ---------------------------------------------------------------- kirim pesan
 const teksEl = $('#teksPesan');
