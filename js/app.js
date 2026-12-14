@@ -418,19 +418,11 @@ async function kirimTeks() {
 // Laptop/PC: kamera web ditampilkan di halaman ini.
 const diHP = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent);
 $('#tombolKamera').addEventListener('click', e => {
-  const adaWebcam = !!navigator.mediaDevices?.getUserMedia;
-  if (!diHP() && adaWebcam) { e.preventDefault(); return bukaKamera(); }
-  // HP: biarkan label membuka kamera bawaan. Pada sebagian HP Android (mis. Xiaomi)
-  // kamera bawaan tidak terbuka; bila halaman tidak berpindah dalam 1,5 detik,
-  // buka kamera langsung di halaman ini.
-  if (!/Android/i.test(navigator.userAgent) || !adaWebcam) return;
-  let pergi = false; const tandai = () => { pergi = true; };
-  window.addEventListener('blur', tandai, { once: true });
-  document.addEventListener('visibilitychange', tandai, { once: true });
-  setTimeout(() => {
-    window.removeEventListener('blur', tandai); document.removeEventListener('visibilitychange', tandai);
-    if (!pergi && !document.hidden && $('#dialog').hidden) bukaKamera('environment');
-  }, 1500);
+  // Kamera selalu dibuka langsung di halaman ini (HP & laptop), supaya tidak muncul
+  // lembar pilihan aplikasi Android (mis. Xiaomi dengan "Kamera" ganda).
+  // Bila browser tidak mendukung, label membuka kamera bawaan seperti biasa.
+  if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) return;
+  e.preventDefault(); bukaKamera();
 });
 $('#pilihKamera').onchange = e => { kirimBanyak([...e.target.files], true); e.target.value = ''; };
 
@@ -452,7 +444,9 @@ async function bukaKamera(arahAwal) {
       v.srcObject = stream; $('#kStatus', d).textContent = ''; $('#kJepret', d).disabled = false;
     } catch (e) {
       tutupDialog();
-      toast(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di pengaturan browser (ikon gembok di samping alamat).' : 'Kamera tidak ditemukan. Silakan pilih foto dari galeri.', 5000);
+      if (e.name === 'NotAllowedError') toast('Izin kamera ditolak. Ketuk ikon di kiri alamat website → Izin → Kamera → Izinkan, lalu coba lagi.', 6000);
+      else if (diHP()) $('#pilihKamera').click();   // cadangan: aplikasi kamera bawaan
+      else toast('Kamera tidak ditemukan. Silakan pilih foto dari galeri.', 5000);
     }
   }
   $('#kGanti', d).onclick = () => { arah = arah === 'user' ? 'environment' : 'user'; mulai(); };
