@@ -1,4 +1,4 @@
-import { FIREBASE_CONFIG, ADMIN_EMAILS, NAMA_APLIKASI, BATAS_MB } from './config.js?v=1';
+import { FIREBASE_CONFIG, ADMIN_EMAILS, NAMA_APLIKASI, BATAS_MB } from './config.js?v=2';
 import {
   initializeApp, getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   onAuthStateChanged, signOut, signInAnonymously, updateProfile, signInWithCredential, connectAuthEmulator,
@@ -37,7 +37,7 @@ function dialog(html, { lebar } = {}) {
   const f = d.querySelector('input,textarea'); if (f) setTimeout(() => f.focus(), 50);
   return d;
 }
-function tutupDialog() { const d = $('#dialog'); d.hidden = true; d.innerHTML = ''; }
+function tutupDialog() { S.matikanKamera?.(); const d = $('#dialog'); d.hidden = true; d.innerHTML = ''; }
 function pesanGalat(e) {
   const c = e?.code || '';
   if (c.includes('permission-denied')) return 'Tidak diizinkan.';
@@ -415,6 +415,46 @@ async function kirimTeks() {
 }
 
 $('#tombolFoto').onclick = () => $('#pilihFoto').click();
+$('#tombolKamera').onclick = () => {
+  // HP: buka aplikasi kamera bawaan. Laptop/PC: pakai webcam di halaman ini.
+  if (matchMedia('(pointer:coarse)').matches || !navigator.mediaDevices?.getUserMedia) $('#pilihKamera').click();
+  else bukaKamera();
+};
+$('#pilihKamera').onchange = e => { kirimBanyak([...e.target.files], true); e.target.value = ''; };
+
+async function bukaKamera() {
+  let arah = 'user', stream = null;
+  const d = dialog(`<h3>Ambil foto</h3>
+    <div class="kamera"><video id="kVideo" autoplay playsinline muted></video></div>
+    <p id="kStatus" class="kecil">Membuka kamera... (izinkan akses kamera bila diminta)</p>
+    <div class="tombol-baris"><button data-tutup class="sekunder">Batal</button>
+      <button id="kGanti" class="sekunder">🔄 Ganti kamera</button><button id="kJepret" disabled>📸 Jepret & kirim</button></div>`, { lebar: 720 });
+  const v = $('#kVideo', d);
+  const matikan = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+  S.matikanKamera = () => { matikan(); S.matikanKamera = null; };
+  async function mulai() {
+    matikan();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: arah, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      if ($('#dialog').hidden) return matikan();
+      v.srcObject = stream; $('#kStatus', d).textContent = ''; $('#kJepret', d).disabled = false;
+    } catch (e) {
+      tutupDialog();
+      toast(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di pengaturan browser (ikon gembok di samping alamat).' : 'Kamera tidak ditemukan. Silakan pilih foto dari galeri.', 5000);
+    }
+  }
+  $('#kGanti', d).onclick = () => { arah = arah === 'user' ? 'environment' : 'user'; mulai(); };
+  $('#kJepret', d).onclick = async () => {
+    if (!v.videoWidth) return;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    const nama = 'foto_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.jpg';
+    tutupDialog();
+    kirimBanyak([new File([blob], nama, { type: 'image/jpeg' })], true);
+  };
+  mulai();
+}
 $('#tombolFile').onclick = () => $('#pilihFile').click();
 $('#pilihFoto').onchange = e => { kirimBanyak([...e.target.files], true); e.target.value = ''; };
 $('#pilihFile').onchange = e => { kirimBanyak([...e.target.files], false); e.target.value = ''; };

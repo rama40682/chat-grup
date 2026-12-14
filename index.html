@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=1">
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body>
 
@@ -67,12 +67,14 @@
       Anda melihat sebagai admin. <button id="tombolGabungAdmin">Gabung untuk mengirim pesan</button>
     </div>
     <footer id="komposer" class="komposer">
-      <button id="tombolFoto" class="ikon" title="Kirim foto">📷</button>
+      <button id="tombolKamera" class="ikon" title="Ambil foto dengan kamera">📷</button>
+      <button id="tombolFoto" class="ikon" title="Kirim foto/video dari galeri">🖼️</button>
       <button id="tombolFile" class="ikon" title="Kirim file (asli)">📎</button>
       <textarea id="teksPesan" rows="1" maxlength="4000" placeholder="Tulis pesan..."></textarea>
       <button id="tombolKirim" class="kirim" title="Kirim">➤</button>
       <input id="pilihFoto" type="file" accept="image/*,video/*" multiple hidden>
       <input id="pilihFile" type="file" multiple hidden>
+      <input id="pilihKamera" type="file" accept="image/*" capture="environment" hidden>
     </footer>
   </div>
 </section>
@@ -80,6 +82,6 @@
 <div id="dialog" class="latar-dialog" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
-<script type="module" src="js/app.js?v=1"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>
