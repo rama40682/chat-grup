@@ -1,0 +1,107 @@
+rules_version = '2';
+// ATURAN KEAMANAN CHAT GRUP
+// Ganti email.admin@gmail.com di bawah dengan email admin (huruf kecil),
+// sama persis dengan ADMIN_EMAILS di js/config.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function masuk() { return request.auth != null; }
+    function admin() {
+      return masuk()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '').lower() in ['alifgithub3@gmail.com'];
+    }
+    function jalur(g) { return /databases/$(database)/documents/grup/$(g); }
+    function pemilik(g) { return masuk() && get(jalur(g)).data.pembuat == request.auth.uid; }
+    function pengelola(g) { return admin() || pemilik(g); }
+    function anggota(g) {
+      return masuk() && exists(/databases/$(database)/documents/grup/$(g)/anggota/$(request.auth.uid));
+    }
+    function teks(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function hanya(kunci) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(kunci); }
+    function grupSah(d) {
+      return teks(d.nama, 1, 60) && teks(d.deskripsi, 0, 300) && d.sembunyi is bool;
+    }
+
+    // ---------- GRUP ----------
+    match /grup/{g} {
+      allow get: if masuk();
+      allow list: if masuk() && (resource.data.sembunyi == false || admin());
+      allow create: if masuk()
+        && g.matches('^[A-Z0-9]{6,12}$')
+        && request.resource.data.keys().hasOnly(['nama', 'deskripsi', 'pembuat', 'pembuatNama', 'dibuat', 'terakhir', 'sembunyi'])
+        && request.resource.data.pembuat == request.auth.uid
+        && teks(request.resource.data.pembuatNama, 1, 40)
+        && grupSah(request.resource.data)
+        && request.resource.data.dibuat == request.time
+        && request.resource.data.terakhir == request.time
+        && existsAfter(/databases/$(database)/documents/grup/$(g)/kunci/sandi);
+      allow update: if (pengelola(g)
+            && hanya(['nama', 'deskripsi', 'sembunyi', 'terakhir'])
+            && grupSah(request.resource.data))
+        || (anggota(g) && hanya(['terakhir']) && request.resource.data.terakhir == request.time);
+      allow delete: if pengelola(g);
+
+      // Kata sandi grup (disimpan sebagai sidik SHA-256, bukan teks asli)
+      match /kunci/{k} {
+        allow read, delete: if pengelola(g);
+        allow create: if k == 'sandi' && masuk()
+          && getAfter(jalur(g)).data.pembuat == request.auth.uid
+          && request.resource.data.keys().hasOnly(['hash'])
+          && teks(request.resource.data.hash, 64, 64);
+        allow update: if k == 'sandi' && pengelola(g)
+          && request.resource.data.keys().hasOnly(['hash'])
+          && teks(request.resource.data.hash, 64, 64);
+      }
+
+      // Anggota: masuk hanya dengan sidik kata sandi yang benar
+      match /anggota/{u} {
+        allow read: if anggota(g) || pengelola(g);
+        allow create: if masuk() && u == request.auth.uid
+          && request.resource.data.keys().hasOnly(['nama', 'masuk', 'hash'])
+          && teks(request.resource.data.nama, 1, 40)
+          && request.resource.data.masuk == request.time
+          && (getAfter(jalur(g)).data.pembuat == request.auth.uid
+              || admin()
+              || request.resource.data.get('hash', '') == get(/databases/$(database)/documents/grup/$(g)/kunci/sandi).data.hash);
+        allow update: if masuk() && u == request.auth.uid && hanya(['nama'])
+          && teks(request.resource.data.nama, 1, 40);
+        allow delete: if (masuk() && u == request.auth.uid) || pengelola(g);
+      }
+
+      // Pesan
+      match /pesan/{m} {
+        allow read: if anggota(g) || pengelola(g);
+        allow create: if anggota(g)
+          && request.resource.data.keys().hasOnly(['uid', 'nama', 'teks', 'waktu', 'jenis', 'berkas'])
+          && request.resource.data.uid == request.auth.uid
+          && teks(request.resource.data.nama, 1, 40)
+          && teks(request.resource.data.teks, 0, 4000)
+          && request.resource.data.waktu == request.time
+          && ((request.resource.data.jenis == 'teks'
+                && request.resource.data.teks.size() > 0
+                && !('berkas' in request.resource.data))
+              || (request.resource.data.jenis in ['gambar', 'berkas']
+                && request.resource.data.berkas is map));
+        allow delete: if (masuk() && resource.data.uid == request.auth.uid) || pengelola(g);
+      }
+
+      // Potongan isi file/foto (tiap potongan maks ~780 KB)
+      match /potongan/{p} {
+        allow read: if anggota(g) || pengelola(g);
+        allow create: if anggota(g)
+          && request.resource.data.keys().hasOnly(['uid', 'berkas', 'i', 'data'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.i is int
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 800000;
+        allow delete: if (masuk() && resource.data.uid == request.auth.uid) || pengelola(g);
+      }
+    }
+
+    // Daftar "Grup saya" milik tiap pengguna
+    match /pengguna/{uid}/grupku/{g} {
+      allow read, write: if masuk() && request.auth.uid == uid;
+    }
+  }
+}

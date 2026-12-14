@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Chat Grup</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="layarLogin" class="layar-login" hidden>
+  <div class="kartu-login">
+    <img src="icons/icon-192.png" alt="" width="72" height="72">
+    <h1 id="judulLogin">Chat Grup</h1>
+    <p>Buat grup chat sendiri, bagikan kodenya, dan kirim pesan, foto, atau file.</p>
+    <button id="tombolLogin" class="google">Masuk dengan Google</button>
+    <form id="formTamu">
+      <div class="atau"><span>atau</span></div>
+      <input id="namaTamu" maxlength="40" placeholder="Nama Anda" autocomplete="nickname">
+      <button class="sekunder">Masuk sebagai tamu</button>
+    </form>
+    <p id="belumPasang" class="peringatan" hidden>Aplikasi belum dipasang: isi <b>FIREBASE_CONFIG</b> di file <code>js/config.js</code>.</p>
+  </div>
+</section>
+
+<!-- UTAMA -->
+<section id="layarUtama" hidden>
+  <div id="beranda" class="beranda">
+    <header class="atas">
+      <h1 id="judulApp">Chat Grup</h1>
+      <button id="profilNama" class="profil" title="Ubah nama"></button>
+      <button id="tombolKeluar" class="profil" title="Keluar akun">Keluar</button>
+    </header>
+    <main class="isi-beranda">
+      <div class="aksi">
+        <button id="tombolBuat">＋ Buat grup baru</button>
+        <form id="formKode" class="form-kode">
+          <input id="inputKode" maxlength="12" placeholder="Kode grup" autocapitalize="characters" autocomplete="off">
+          <button class="sekunder">Masuk</button>
+        </form>
+      </div>
+      <h2>Grup saya</h2>
+      <ul id="daftarGrupku" class="daftar-grup"></ul>
+      <h2 id="judulUmum">Grup lain</h2>
+      <ul id="daftarGrupUmum" class="daftar-grup"></ul>
+    </main>
+  </div>
+
+  <div id="ruang" class="ruang" hidden>
+    <header class="atas ruang-atas">
+      <button id="tombolKembali" class="ikon" title="Kembali">←</button>
+      <div class="judul-ruang" id="tombolJudul">
+        <b id="ruangNama"></b>
+        <span class="kecil"><span id="ruangJumlah"></span> · <span id="ruangInfo"></span></span>
+      </div>
+      <button id="tombolBagikan" class="ikon" title="Bagikan grup">🔗</button>
+      <button id="tombolInfo" class="ikon" title="Info grup">⋮</button>
+    </header>
+    <div id="daftarPesan" class="daftar-pesan"></div>
+    <div id="kemajuan" class="kemajuan" hidden><span></span><div class="bar"><i></i></div></div>
+    <div id="gabungAdmin" class="gabung-admin" hidden>
+      Anda melihat sebagai admin. <button id="tombolGabungAdmin">Gabung untuk mengirim pesan</button>
+    </div>
+    <footer id="komposer" class="komposer">
+      <button id="tombolFoto" class="ikon" title="Kirim foto">📷</button>
+      <button id="tombolFile" class="ikon" title="Kirim file (asli)">📎</button>
+      <textarea id="teksPesan" rows="1" maxlength="4000" placeholder="Tulis pesan..."></textarea>
+      <button id="tombolKirim" class="kirim" title="Kirim">➤</button>
+      <input id="pilihFoto" type="file" accept="image/*,video/*" multiple hidden>
+      <input id="pilihFile" type="file" multiple hidden>
+    </footer>
+  </div>
+</section>
+
+<div id="dialog" class="latar-dialog" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
