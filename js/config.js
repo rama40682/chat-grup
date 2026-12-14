@@ -5,7 +5,7 @@
 // 1) Tempel "firebaseConfig" dari Firebase Console di antara kurung kurawal.
 //    Catatan: isi firebaseConfig BUKAN kata sandi. Boleh ada di GitHub publik;
 //    keamanan dijaga oleh "Aturan Keamanan" Firestore (file firestore.rules).
-export const firebaseConfig = {
+export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyB30SWlfJE0fO5sajKUyPKI6dITpnG-x50",
   authDomain: "chat-grup-97e1d.firebaseapp.com",
   projectId: "chat-grup-97e1d",
@@ -16,7 +16,7 @@ export const firebaseConfig = {
 
 // 2) Email Google ADMIN (boleh menghapus semua grup & pesan). Huruf kecil semua.
 //    Email yang sama juga harus ditulis di Aturan Keamanan Firestore.
-export const ADMIN_EMAILS = ["alifgithub3@gmail.com"];
+export const ADMIN_EMAILS = ["alifgithub3@gmail.com", "aliframadhani772@gmail.com"];
 
 // 3) Nama yang tampil di aplikasi.
 export const NAMA_APLIKASI = "Chat Grup";
